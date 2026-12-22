@@ -60,7 +60,7 @@
         <input type="number" min={Math.max(1, t.rounds.length)} max="20" value={s.roundCount} onchange={(e) => setRoundCount(e.currentTarget)} />
       </label>
     </div>
-    <button class="danger" onclick={() => app.confirmLeave() && app.newTournament()}>Nouveau tournoi</button>
+    <button onclick={() => app.startDraft()}>Nouveau tournoi…</button>
   </section>
 
   <section class="card">

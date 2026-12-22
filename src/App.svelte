@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { canUseFileSystem } from './lib/persistence';
+  import { canPickFolder, canUseFileSystem } from './lib/persistence';
+  import { progressLabel } from './lib/core/tournament';
   import { app } from './lib/store.svelte';
+  import LeaveDialog from './LeaveDialog.svelte';
   import PrintArea from './print/PrintArea.svelte';
   import CourtsView from './views/CourtsView.svelte';
+  import LibraryView from './views/LibraryView.svelte';
   import RoundsView from './views/RoundsView.svelte';
   import RulesView from './views/RulesView.svelte';
   import StandingsView from './views/StandingsView.svelte';
@@ -14,6 +17,30 @@
   let tab = $state<Tab>(app.tournament.teams.length ? 'rounds' : 'tournament');
 
   onMount(() => void app.init());
+
+  // Un autre tournoi est ouvert : on revient à l'onglet utile pour lui.
+  let shownId = app.tournament.id;
+  $effect(() => {
+    if (app.tournament.id === shownId) return;
+    shownId = app.tournament.id;
+    tab = untrack(() => (app.tournament.teams.length && app.tournament.rounds.length ? 'rounds' : 'tournament'));
+  });
+
+  let actionError = $state('');
+  async function run(action: () => Promise<unknown>) {
+    actionError = '';
+    try {
+      await action();
+    } catch (e) {
+      actionError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function saveInFolder() {
+    if (!app.folder || app.folderReady || (await app.allowFolder())) await app.save();
+  }
+
+  const moment = (date: number | null) => (date ? new Date(date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : 'date inconnue');
 
   // Toute modification du tournoi déclenche une sauvegarde.
   $effect(() => {
@@ -43,46 +70,76 @@
       <h1>{app.tournament.name || 'Tournoi sans nom'}</h1>
       <span class="muted">{formattedDate}</span>
     </div>
-    <div class="save-status" title={app.fileHandle?.name ?? ''}>
-      {#if app.fileHandle}
-        {#if app.fileStatus === 'error'}
-          <span class="dot error"></span> Erreur d'enregistrement dans « {app.fileHandle.name} »
+    <div class="side">
+      <div class="save-status" title={app.fileHandle?.name ?? ''}>
+        {#if app.fileHandle}
+          {#if app.fileStatus === 'error'}
+            <span class="dot error"></span> Erreur d'enregistrement dans « {app.fileHandle.name} »
+          {:else}
+            <span class="dot ok"></span> Enregistré dans « {app.fileHandle.name} »
+          {/if}
+        {:else if app.localOk}
+          <span class="dot local"></span> Enregistré dans ce navigateur
         {:else}
-          <span class="dot ok"></span> Enregistré dans « {app.fileHandle.name} »
+          <span class="dot error"></span> Sauvegarde impossible
         {/if}
-      {:else if app.localOk}
-        <span class="dot local"></span> Enregistré dans ce navigateur
-      {:else}
-        <span class="dot error"></span> Sauvegarde impossible
-      {/if}
+      </div>
+      <button class="library" onclick={() => (app.libraryOpen = true)}>Mes tournois</button>
     </div>
   </header>
 
   <nav>
     {#each tabs as t (t.id)}
-      <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label()}</button>
+      <button class:active={!app.libraryOpen && tab === t.id} onclick={() => ((tab = t.id), (app.libraryOpen = false), (app.draft = null))}>{t.label()}</button>
     {/each}
   </nav>
 
   <main>
-    {#if app.pendingHandle}
+    {#if actionError}
+      <div class="notice error" role="alert">{actionError}</div>
+    {/if}
+    {#if app.conflict}
+      <div class="notice warn conflict">
+        <div>
+          <strong>« {app.conflict.handle.name} » a été modifié ailleurs. Quelle version garder ?</strong>
+          <ul>
+            <li>Fichier : {app.conflict.file.tournament.name}, {progressLabel(app.conflict.file.tournament).toLowerCase()}, modifié le {moment(app.conflict.file.date)}</li>
+            <li>Navigateur : {app.tournament.name}, {progressLabel(app.tournament).toLowerCase()}, modifié le {moment(app.conflict.localDate)}</li>
+          </ul>
+          En attendant votre choix, le fichier n'est plus mis à jour. La version écartée sera perdue.
+        </div>
+        <span class="actions">
+          <button onclick={() => app.keepFileVersion()}>Garder celle du fichier</button>
+          <button onclick={() => app.keepLocalVersion()}>Garder celle du navigateur</button>
+        </span>
+      </div>
+    {:else if app.pendingHandle}
       <div class="notice info">
         <span>Reprendre l'enregistrement automatique dans « {app.pendingHandle.name} » ?</span>
         <span class="actions">
-          <button class="primary" onclick={() => app.reconnect()}>Reprendre</button>
+          <button class="primary" onclick={() => run(() => app.reconnect())}>Reprendre</button>
           <button onclick={() => app.forgetPending()}>Non merci</button>
         </span>
       </div>
     {:else if app.fileStatus === 'error'}
       <div class="notice error">
         <span>Le fichier n'a pas pu être mis à jour ({app.fileError}). Le tournoi reste enregistré dans ce navigateur.</span>
-        <button onclick={() => app.saveAs()}>Choisir un autre fichier</button>
+        <button onclick={() => run(() => app.saveAs())}>Choisir un autre fichier</button>
       </div>
     {:else if !app.fileHandle && app.tournament.teams.length > 0}
       <div class="notice warn">
         {#if canUseFileSystem}
           <span>Le tournoi n'est enregistré que dans ce navigateur. Enregistrez-le dans un fichier pour ne rien perdre.</span>
-          <button class="primary" onclick={() => app.saveAs()}>Enregistrer dans un fichier…</button>
+          <span class="actions">
+            {#if canPickFolder && !app.folder}
+              <button class="primary" onclick={() => run(() => app.chooseFolder())}>Choisir le dossier des tournois…</button>
+              <button onclick={() => run(() => app.saveAs())}>Enregistrer dans un fichier…</button>
+            {:else}
+              <button class="primary" onclick={() => run(() => saveInFolder())}>
+                {app.folder ? `Enregistrer dans « ${app.folder.name} »` : 'Enregistrer dans un fichier…'}
+              </button>
+            {/if}
+          </span>
         {:else}
           <span>Ce navigateur ne peut pas tenir un fichier à jour automatiquement : pensez à télécharger une sauvegarde régulièrement.</span>
           <button class="primary" onclick={() => app.downloadBackup()}>Télécharger une sauvegarde</button>
@@ -90,7 +147,9 @@
       </div>
     {/if}
 
-    {#if tab === 'tournament'}
+    {#if app.libraryOpen}
+      <LibraryView />
+    {:else if tab === 'tournament'}
       <TournamentView />
     {:else if tab === 'teams'}
       <TeamsView />
@@ -106,6 +165,7 @@
   </main>
 </div>
 
+<LeaveDialog />
 <PrintArea />
 
 <style>
@@ -127,6 +187,28 @@
 
   .title .muted {
     color: rgb(255 255 255 / 0.8);
+  }
+
+  .side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  button.library {
+    background: transparent;
+    border-color: rgb(255 255 255 / 0.6);
+    color: #fff;
+  }
+
+  button.library:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .conflict ul {
+    margin: 0.4rem 0;
+    padding-left: 1.2rem;
   }
 
   .save-status {

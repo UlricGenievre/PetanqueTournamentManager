@@ -2,6 +2,8 @@
 
 interface FilePickerOptions {
   suggestedName?: string;
+  startIn?: FileSystemHandle;
+  multiple?: boolean;
   types?: { description?: string; accept: Record<string, string[]> }[];
 }
 
@@ -16,5 +18,6 @@ interface FileSystemHandle {
 
 interface Window {
   showSaveFilePicker(options?: FilePickerOptions): Promise<FileSystemFileHandle>;
+  showDirectoryPicker(options?: { id?: string; mode?: 'read' | 'readwrite' }): Promise<FileSystemDirectoryHandle>;
   showOpenFilePicker(options?: FilePickerOptions): Promise<FileSystemFileHandle[]>;
 }

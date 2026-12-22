@@ -41,9 +41,17 @@ L'application est un **unique fichier `index.html`**, sans serveur ni connexion 
 
 ### Sauvegarde
 
-Le tournoi est toujours conservé dans le navigateur. Sous Edge et Chrome, « Enregistrer dans
-un fichier… » lie un fichier `.json` qui est ensuite réécrit à chaque modification. Les autres
-navigateurs proposent « Télécharger une sauvegarde » à la place.
+Sous Edge et Chrome, le bouton « Mes tournois » permet de choisir un **dossier des tournois** :
+chaque nouveau tournoi y a son fichier `.json`, réécrit à chaque modification, et la liste montre
+tous les tournois du dossier (ouvrir, dupliquer). Si les données du navigateur sont effacées, il
+suffit de choisir de nouveau ce dossier pour tout retrouver. Pour supprimer un tournoi, supprimer
+son fichier. On peut aussi ouvrir ou enregistrer un fichier hors du dossier.
+
+Le navigateur ne garde que le tournoi en cours, comme copie de secours. Si le fichier a été modifié
+ailleurs (autre PC, dossier synchronisé), l'application demande quelle version garder.
+
+Les autres navigateurs n'ont pas accès aux fichiers : ils proposent « Télécharger une sauvegarde »
+et « Ouvrir une sauvegarde… ».
 
 ## Développement
 

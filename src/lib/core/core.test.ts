@@ -4,7 +4,7 @@ import { assignCourts, closedCourtsInUse, courtBoard, courtConflicts, displacedB
 import { drawRound, meetings, rankingOrder, sameClub, sameSector, validateRound } from './pairing';
 import { DEFAULT_SCORING, matchPoints } from './scoring';
 import { computeStandings } from './standings';
-import { clubFromTeamName, createTournament, parseTeamLines, parseTournament } from './tournament';
+import { clubFromTeamName, createTournament, duplicateTournament, parseTeamLines, parseTournament, progressLabel } from './tournament';
 import type { Round, Tournament } from './types';
 
 /** Tournoi 2025 reconstruit à partir de l'Excel (id d'équipe = son numéro). */
@@ -670,5 +670,28 @@ describe('parties synchronisées', () => {
     expect(courtBoard(t).every((c) => !c.conflict)).toBe(true);
     setSyncRounds(t, true);
     expect(courts(r2).filter((c) => c !== null).sort()).toEqual([1, 2, 3]);
+  });
+});
+
+describe('liste des tournois', () => {
+  it("indique l'avancement", () => {
+    const t = tournament2025();
+    expect(progressLabel(t)).toBe('Terminé');
+    t.rounds[4].matches[0].scoreA = null;
+    expect(progressLabel(t)).toBe('Partie 5 sur 8');
+    t.rounds = t.rounds.slice(0, 3);
+    expect(progressLabel(t)).toBe('Partie 3 sur 8');
+    t.rounds = [];
+    expect(progressLabel(t)).toBe('Pas commencé');
+  });
+
+  it('duplique les équipes et les réglages, sans les parties ni lien avec la source', () => {
+    const source = tournament2025();
+    source.settings.courtCount = 12;
+    const copy = duplicateTournament(source, '12 Heures 2026', '2026-08-01');
+    expect(copy).toMatchObject({ name: '12 Heures 2026', date: '2026-08-01', rounds: [], teams: source.teams, settings: source.settings });
+    expect(copy.id).not.toBe(source.id);
+    copy.teams[0].name = 'AUTRE';
+    expect(source.teams[0].name).not.toBe('AUTRE');
   });
 });

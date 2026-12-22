@@ -7,7 +7,6 @@
 
   const t = $derived(app.tournament);
   const s = $derived(t.settings);
-  let fileInput = $state<HTMLInputElement>();
   let error = $state('');
 
   async function run(action: () => Promise<void> | void) {
@@ -78,7 +77,7 @@
     {#if app.fileHandle}
       <p>Le tournoi est enregistré automatiquement dans <strong>« {app.fileHandle.name} »</strong> à chaque modification.</p>
     {:else if canUseFileSystem}
-      <p>Le tournoi est enregistré dans ce navigateur. Pour plus de sécurité, enregistrez-le dans un fichier : il sera ensuite tenu à jour automatiquement.</p>
+      <p>Le tournoi est enregistré dans ce navigateur. Pour ne rien perdre, enregistrez-le dans un fichier : il sera ensuite tenu à jour automatiquement.</p>
     {:else}
       <p>Ce navigateur ne peut pas tenir un fichier à jour : le tournoi est enregistré dans le navigateur, téléchargez une sauvegarde de temps en temps.</p>
     {/if}
@@ -86,22 +85,10 @@
     <div class="stack">
       {#if canUseFileSystem}
         <button onclick={() => run(() => app.saveAs())}>{app.fileHandle ? 'Enregistrer sous un autre nom…' : 'Enregistrer dans un fichier…'}</button>
-        <button onclick={() => app.confirmLeave() && run(() => app.openFile())}>Ouvrir un tournoi…</button>
       {:else}
         <button onclick={() => app.downloadBackup()}>Télécharger une sauvegarde</button>
-        <button onclick={() => app.confirmLeave() && fileInput?.click()}>Ouvrir une sauvegarde…</button>
-        <input
-          bind:this={fileInput}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onchange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            if (file) run(() => app.importFile(file));
-            e.currentTarget.value = '';
-          }}
-        />
       {/if}
+      <button onclick={() => (app.libraryOpen = true)}>Mes tournois</button>
       <button onclick={() => run(() => exportXlsx($state.snapshot(t)))} disabled={t.teams.length === 0}>Exporter vers Excel</button>
     </div>
   </section>

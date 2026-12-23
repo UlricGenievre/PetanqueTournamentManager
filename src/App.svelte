@@ -94,7 +94,7 @@
     {/each}
   </nav>
 
-  <main>
+  <main class:wide={tab === 'teams' && !app.libraryOpen}>
     {#if actionError}
       <div class="notice error" role="alert">{actionError}</div>
     {/if}
@@ -269,5 +269,10 @@
     max-width: 1100px;
     margin: 0 auto;
     padding: 1.25rem 1rem 3rem;
+  }
+
+  /* Le tableau des équipes a besoin de place pour les noms longs. */
+  main.wide {
+    max-width: 1500px;
   }
 </style>

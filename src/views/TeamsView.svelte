@@ -3,6 +3,7 @@
   import { clubFromTeamName, nextTeamNumber, parseTeamLines } from '../lib/core/tournament';
   import type { Team } from '../lib/core/types';
   import { app } from '../lib/store.svelte';
+  import { printer } from '../print.svelte';
   import Help from '../Help.svelte';
 
   let pasted = $state('');
@@ -11,6 +12,7 @@
   const t = $derived(app.tournament);
   const sorted = $derived([...t.teams].sort((a, b) => a.number - b.number));
   const playing = $derived(new Set(t.rounds.flatMap((r) => r.matches.flatMap((m) => [m.teamA, m.teamB]))));
+  const firstRoundDrawn = $derived(t.rounds.some((r) => r.number === 1));
   const duplicateNumbers = $derived(
     new Set(t.teams.map((x) => x.number).filter((n, i, all) => all.indexOf(n) !== i)),
   );
@@ -69,9 +71,18 @@
   <section class="card list">
     <div class="list-header">
       <h2>Équipes inscrites</h2>
-      {#if t.teams.length > 1 && t.rounds.length === 0}
-        <button onclick={renumber}>Renuméroter par ordre alphabétique</button>
-      {/if}
+      <div class="actions">
+        {#if t.teams.length > 1 && t.rounds.length === 0}
+          <button onclick={renumber}>Renuméroter par ordre alphabétique</button>
+        {/if}
+        <button
+          onclick={() => printer.print({ kind: 'team-sheets' })}
+          disabled={!firstRoundDrawn}
+          title={firstRoundDrawn ? 'Une feuille par équipe' : 'Disponible une fois la partie 1 tirée'}
+        >
+          Imprimer les fiches d'équipes
+        </button>
+      </div>
     </div>
 
     {#if t.teams.length === 0}
@@ -187,8 +198,9 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1rem;
+    gap: 0 1rem;
     flex-wrap: wrap;
+    margin-bottom: 0.75rem;
   }
 
   td input {

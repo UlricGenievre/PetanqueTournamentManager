@@ -4,10 +4,11 @@
   import StandingsTable from '../views/StandingsTable.svelte';
   import MatchList from './MatchList.svelte';
   import MatchSlips from './MatchSlips.svelte';
+  import TeamSheets from './TeamSheets.svelte';
 
   const t = $derived(app.tournament);
   const job = $derived(printer.job);
-  const round = $derived(job && job.kind !== 'standings' ? t.rounds.find((r) => r.number === job.round) : undefined);
+  const round = $derived(job && 'round' in job ? t.rounds.find((r) => r.number === job.round) : undefined);
 </script>
 
 <div class="print-area">
@@ -15,6 +16,8 @@
     <MatchList tournament={t} {round} />
   {:else if job?.kind === 'match-slips' && round}
     <MatchSlips tournament={t} {round} />
+  {:else if job?.kind === 'team-sheets'}
+    <TeamSheets tournament={t} />
   {:else if job?.kind === 'standings'}
     <h1>{t.name}</h1>
     <h2>

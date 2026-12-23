@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 export type PrintJob =
   | { kind: 'match-list'; round: number }
   | { kind: 'match-slips'; round: number }
+  | { kind: 'team-sheets' }
   | { kind: 'standings'; upToRound: number | null };
 
 class Printer {

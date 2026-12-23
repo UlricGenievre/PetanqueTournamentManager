@@ -11,8 +11,10 @@
   const sorted = $derived([...tournament.teams].sort((a, b) => a.number - b.number));
   const first = $derived(tournament.rounds.find((r) => r.number === 1));
   const roundNumbers = $derived(Array.from({ length: tournament.settings.roundCount }, (_, i) => i + 1));
-  /** Hauteur d'une ligne : toutes les parties tiennent sur une feuille A4 (jusqu'à 16), sans dépasser 13 mm. */
-  const lineHeight = $derived(Math.max(7, Math.min(13, 230 / (2 * roundNumbers.length))));
+  /** Hauteur d'une partie, espace compris : toutes tiennent sur une feuille A4 (jusqu'à 16), sans dépasser 29 mm. */
+  const roundHeight = $derived(Math.max(14, Math.min(29, 230 / roundNumbers.length)));
+  const gap = $derived(roundHeight / 10);
+  const lineHeight = $derived((roundHeight - gap) / 2);
 
   function firstMatch(team: Team) {
     const m = first?.matches.find((m) => m.teamA === team.id || m.teamB === team.id);
@@ -24,7 +26,7 @@
 
 {#each sorted as team (team.id)}
   {@const match = firstMatch(team)}
-  <section class="sheet" style:--line="{lineHeight}mm">
+  <section class="sheet" style:--line="{lineHeight}mm" style:--gap="{gap}mm">
     <p class="tournament">{tournament.name}</p>
     <h1>{team.number} · {team.name}</h1>
     <table>
@@ -34,7 +36,10 @@
       </thead>
       {#each roundNumbers as n (n)}
         {@const m = n === 1 ? match : null}
-        <tbody>
+        {#if n > 1}
+          <tbody class="gap" aria-hidden="true"><tr><td colspan="5"></td></tr></tbody>
+        {/if}
+        <tbody class="match">
           <tr class="own">
             <td class="round" rowspan="2">{n}</td>
             <td class="court" rowspan="2">{m?.exempt ? '—' : (m?.court ?? '')}</td>
@@ -110,13 +115,20 @@
     text-align: left;
   }
 
-  tbody {
+  .match {
     border: 0.6mm solid #000;
     break-inside: avoid;
   }
 
-  tbody tr {
+  .match tr {
     height: var(--line);
+  }
+
+  .gap td {
+    height: var(--gap);
+    padding: 0;
+    border: none;
+    line-height: 0;
   }
 
   .own {

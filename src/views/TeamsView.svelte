@@ -93,7 +93,7 @@
       {/if}
       <table>
         <thead>
-          <tr><th class="num">N°</th><th>Nom de l'équipe</th><th>Club</th><th>Secteur</th><th></th></tr>
+          <tr><th class="num">N°</th><th class="name">Nom de l'équipe</th><th class="club">Club</th><th class="sector">Secteur</th><th></th></tr>
         </thead>
         <tbody>
           {#each sorted as team (team.id)}
@@ -188,7 +188,7 @@
     align-items: start;
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 1100px) {
     .layout {
       grid-template-columns: 1fr;
     }
@@ -201,6 +201,18 @@
     gap: 0 1rem;
     flex-wrap: wrap;
     margin-bottom: 0.75rem;
+  }
+
+  th.name {
+    width: 42%;
+  }
+
+  th.club {
+    width: 26%;
+  }
+
+  th.sector {
+    width: 14%;
   }
 
   td input {

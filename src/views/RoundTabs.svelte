@@ -1,8 +1,14 @@
 <script lang="ts" module>
-  import type { Round } from '../lib/core/types';
+  import type { Round, Tournament } from '../lib/core/types';
 
   export const scoredCount = (r: Round) => r.matches.filter((m) => m.teamB !== null && m.scoreA !== null && m.scoreB !== null).length;
   export const playableCount = (r: Round) => r.matches.filter((m) => m.teamB !== null).length;
+
+  /** Partie en cours : la première dont des scores manquent, sinon la dernière tirée. */
+  export function currentRound(t: Tournament): number {
+    const open = [...t.rounds].sort((a, b) => a.number - b.number).find((r) => scoredCount(r) < playableCount(r));
+    return open?.number ?? Math.max(1, ...t.rounds.map((r) => r.number));
+  }
 </script>
 
 <script lang="ts">

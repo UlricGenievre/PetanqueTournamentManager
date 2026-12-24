@@ -28,7 +28,10 @@ réparti selon l'écart de score.
   terrains neutralisés.
 - **Scores** : on ne saisit que les scores ; points gagnés, différence et classement sont calculés.
 - **Classement** en direct et après chaque partie (départage : points gagnés, points réalisés, différence).
-- **Impressions** : liste des rencontres, fiches de match à découper, classements, et une
+- **Affichage public** : « Afficher sur un autre écran » (onglet Terrains) ouvre une fenêtre à placer
+  sur un 2e écran, en plein écran ; elle suit le tournoi en direct et passe seule à la partie
+  en cours, ou montre la partie choisie depuis l'onglet Terrains.
+- **Impressions** : état des terrains, liste des rencontres, fiches de match à découper, classements, et une
   fiche par équipe (toutes les parties, la première déjà remplie) à compléter au fil du tournoi.
 - **Export Excel** et sauvegarde dans un fichier `.json`.
 

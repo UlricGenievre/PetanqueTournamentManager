@@ -4,6 +4,8 @@ export type PrintJob =
   | { kind: 'match-list'; round: number }
   | { kind: 'match-slips'; round: number }
   | { kind: 'team-sheets' }
+  /** `round` : partie vue, ou `null` pour toutes les rencontres en cours. */
+  | { kind: 'courts'; round: number | null }
   | { kind: 'standings'; upToRound: number | null };
 
 class Printer {

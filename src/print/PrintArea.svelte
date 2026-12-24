@@ -2,6 +2,7 @@
   import { app } from '../lib/store.svelte';
   import { printer } from '../print.svelte';
   import StandingsTable from '../views/StandingsTable.svelte';
+  import Courts from './Courts.svelte';
   import MatchList from './MatchList.svelte';
   import MatchSlips from './MatchSlips.svelte';
   import TeamSheets from './TeamSheets.svelte';
@@ -18,6 +19,8 @@
     <MatchSlips tournament={t} {round} />
   {:else if job?.kind === 'team-sheets'}
     <TeamSheets tournament={t} />
+  {:else if job?.kind === 'courts'}
+    <Courts tournament={t} round={job.round} />
   {:else if job?.kind === 'standings'}
     <h1>{t.name}</h1>
     <h2>

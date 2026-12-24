@@ -22,6 +22,14 @@ export function loadLocal(): Tournament | null {
   }
 }
 
+/** Prévient quand une autre fenêtre de l'appli enregistre le tournoi. */
+export function onLocalChange(callback: () => void): () => void {
+  // `key` est `null` quand tout le stockage est effacé.
+  const listener = (e: StorageEvent) => e.key === LOCAL_KEY && e.newValue !== null && callback();
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
+}
+
 /** `date` : date de la modification, montrée si le fichier et le navigateur diffèrent. */
 export function saveLocal(json: string, date: number): boolean {
   try {
